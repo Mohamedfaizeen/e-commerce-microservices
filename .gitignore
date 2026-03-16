@@ -1,0 +1,15 @@
+# Maven build output - never commit these
+*/target/
+*.class
+*.jar
+*.war
+
+# VS Code
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
