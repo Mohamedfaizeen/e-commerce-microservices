@@ -5,6 +5,9 @@ spring:
   application:
     name: auth-service
 
+  main:
+    web-application-type: servlet
+
   datasource:
     url: jdbc:postgresql://localhost:5432/auth_db
     username: admin
@@ -13,8 +16,8 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update        # Automatically creates/updates tables based on your entities
-    show-sql: true            # Prints SQL queries in console — helpful for learning
+      ddl-auto: update
+    show-sql: true
     properties:
       hibernate:
         format_sql: true
@@ -23,3 +26,8 @@ spring:
     redis:
       host: localhost
       port: 6379
+      client-type: jedis
+
+jwt:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  expiration: 86400000
