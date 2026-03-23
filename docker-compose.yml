@@ -1,8 +1,7 @@
-version: '3.8'
-
 services:
 
-  # PostgreSQL for Auth Service
+  # ─── DATABASES ────────────────────────────────────────────────
+
   auth-db:
     image: postgres:15
     container_name: auth-db
@@ -16,8 +15,12 @@ services:
       - auth-db-data:/var/lib/postgresql/data
     networks:
       - ecommerce-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d auth_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # PostgreSQL for User Service
   user-db:
     image: postgres:15
     container_name: user-db
@@ -31,8 +34,12 @@ services:
       - user-db-data:/var/lib/postgresql/data
     networks:
       - ecommerce-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d user_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # PostgreSQL for Product Service
   product-db:
     image: postgres:15
     container_name: product-db
@@ -46,8 +53,12 @@ services:
       - product-db-data:/var/lib/postgresql/data
     networks:
       - ecommerce-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d product_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # PostgreSQL for Order Service
   order-db:
     image: postgres:15
     container_name: order-db
@@ -61,8 +72,14 @@ services:
       - order-db-data:/var/lib/postgresql/data
     networks:
       - ecommerce-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d order_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # Redis - shared across all services
+  # ─── REDIS ────────────────────────────────────────────────────
+
   redis:
     image: redis:7
     container_name: redis
