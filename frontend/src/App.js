@@ -24,8 +24,7 @@ const ProtectedRoute = ({ children }) => {
 const AdminRoute = ({ children }) => {
   const { user, loading, isAdmin } = useAuth();
   if (loading) return <div style={{ padding: '40px', textAlign: 'center' }}>Loading...</div>;
-  if (!user) return <Navigate to="/login" replace />;
-  if (!isAdmin()) return <Navigate to="/" replace />;
+  if (!user || !isAdmin()) return <Navigate to="/" replace />;
   return children;
 };
 

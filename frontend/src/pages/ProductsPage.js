@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axiosInstance from '../api/axios';
 import { useCart } from '../context/CartContext';
+import { ProductCardSkeleton } from '../components/Skeleton';
 
 const ProductsPage = () => {
   const [products, setProducts] = useState([]);
@@ -62,10 +63,13 @@ const ProductsPage = () => {
   };
 
   if (loading) return (
-    <div style={styles.center}>
-      <p>Loading products...</p>
+  <div style={styles.container}>
+    <h1 style={styles.pageTitle}>Products</h1>
+    <div style={styles.grid}>
+      {[1,2,3,4,5,6].map(i => <ProductCardSkeleton key={i} />)}
     </div>
-  );
+  </div>
+);
 
   if (error) return (
     <div style={styles.center}>

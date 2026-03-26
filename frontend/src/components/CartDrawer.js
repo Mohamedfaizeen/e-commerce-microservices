@@ -3,7 +3,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import axiosInstance from '../api/axios';
-import { useToast } from './Toast;';
+import { useToast } from './Toast';
 
 const CartDrawer = ({ isOpen, onClose }) => {
   const { cartItems, removeFromCart, updateQuantity, clearCart, cartTotal } = useCart();
@@ -11,7 +11,6 @@ const CartDrawer = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const { addToast } = useToast();
   const [placing, setPlacing] = useState(false);
-  const [message, setMessage] = useState('');
 
   const handlePlaceOrder = async () => {
     if (!user) {
@@ -22,7 +21,6 @@ const CartDrawer = ({ isOpen, onClose }) => {
     if (cartItems.length === 0) return;
 
     setPlacing(true);
-    setMessage('');
 
     try {
       const orderPayload = {
@@ -34,16 +32,19 @@ const CartDrawer = ({ isOpen, onClose }) => {
       };
 
       await axiosInstance.post('/api/orders', orderPayload);
-
       clearCart();
-      addToast('Order placed successfully! Redirecting...', 'success');
+      addToast('Order placed successfully!', 'success');
+
       setTimeout(() => {
         onClose();
         navigate('/orders');
       }, 1500);
 
     } catch (error) {
-      addToast(error.response?.data?.error || 'Failed to place order', 'error');
+      addToast(
+        error.response?.data?.error || 'Failed to place order. Please try again.',
+        'error'
+      );
     }
 
     setPlacing(false);
@@ -51,15 +52,10 @@ const CartDrawer = ({ isOpen, onClose }) => {
 
   return (
     <>
-      {/* Dark overlay behind drawer */}
       {isOpen && (
-        <div
-          style={styles.overlay}
-          onClick={onClose}
-        />
+        <div style={styles.overlay} onClick={onClose} />
       )}
 
-      {/* Drawer panel */}
       <div style={{
         ...styles.drawer,
         transform: isOpen ? 'translateX(0)' : 'translateX(100%)',
@@ -111,16 +107,6 @@ const CartDrawer = ({ isOpen, onClose }) => {
                 <span style={styles.totalAmount}>${cartTotal.toFixed(2)}</span>
               </div>
 
-              {message && (
-                <div style={{
-                  ...styles.message,
-                  backgroundColor: message.includes('success') ? '#dcfce7' : '#fee2e2',
-                  color: message.includes('success') ? '#16a34a' : '#dc2626',
-                }}>
-                  {message}
-                </div>
-              )}
-
               <button
                 onClick={handlePlaceOrder}
                 style={placing ? styles.orderBtnDisabled : styles.orderBtn}
@@ -143,17 +129,13 @@ const CartDrawer = ({ isOpen, onClose }) => {
 const styles = {
   overlay: {
     position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: 'rgba(0,0,0,0.5)',
     zIndex: 200,
   },
   drawer: {
     position: 'fixed',
-    top: 0,
-    right: 0,
+    top: 0, right: 0,
     width: '380px',
     height: '100vh',
     backgroundColor: 'white',
@@ -262,13 +244,6 @@ const styles = {
   totalAmount: {
     color: '#4f46e5',
     fontSize: '20px',
-  },
-  message: {
-    padding: '10px 14px',
-    borderRadius: '8px',
-    marginBottom: '12px',
-    fontSize: '14px',
-    fontWeight: '500',
   },
   orderBtn: {
     width: '100%',

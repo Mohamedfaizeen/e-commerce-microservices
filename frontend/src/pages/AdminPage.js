@@ -3,7 +3,6 @@ import axiosInstance from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../components/Toast';
-import LoadingSpinner from '../components/LoadingSpinner';
 
 const AdminPage = () => {
   const { user, isAdmin } = useAuth();
@@ -14,8 +13,6 @@ const AdminPage = () => {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -25,14 +22,11 @@ const AdminPage = () => {
     imageUrl: '',
   });
 
-  // Redirect non-admins immediately
   useEffect(() => {
-    if (user && !isAdmin()) {
+    if (!isAdmin()) {
       navigate('/');
+      return;
     }
-  }, [user, isAdmin, navigate]);
-
-  useEffect(() => {
     fetchProducts();
   }, []);
 
@@ -40,7 +34,7 @@ const AdminPage = () => {
     try {
       const response = await axiosInstance.get('/api/products');
       setProducts(response.data);
-    } catch (err) {
+    } catch {
       addToast('Failed to load products', 'error');
     } finally {
       setLoading(false);
@@ -49,8 +43,6 @@ const AdminPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitting(true);
-
     try {
       const payload = {
         ...formData,
@@ -60,21 +52,18 @@ const AdminPage = () => {
 
       if (editingProduct) {
         await axiosInstance.put(`/api/products/${editingProduct.id}`, payload);
-        addToast('Product updated successfully!', 'success');
+        addToast('Product updated successfully', 'success');
       } else {
         await axiosInstance.post('/api/products', payload);
-        addToast('Product created successfully!', 'success');
+        addToast('Product created successfully', 'success');
       }
 
+      setShowForm(false);
+      setEditingProduct(null);
       resetForm();
       fetchProducts();
     } catch (err) {
-      addToast(
-        err.response?.data?.error || 'Failed to save product',
-        'error'
-      );
-    } finally {
-      setSubmitting(false);
+      addToast(err.response?.data?.error || 'Failed to save product', 'error');
     }
   };
 
@@ -89,61 +78,53 @@ const AdminPage = () => {
       imageUrl: product.imageUrl || '',
     });
     setShowForm(true);
-    window.scrollTo(0, 0);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Deactivate this product?')) return;
+  const handleDelete = async (productId) => {
+    if (!window.confirm('Are you sure you want to delete this product?')) return;
     try {
-      await axiosInstance.delete(`/api/products/${id}`);
-      addToast('Product deactivated', 'success');
+      await axiosInstance.delete(`/api/products/${productId}`);
+      addToast('Product deleted', 'success');
       fetchProducts();
-    } catch (err) {
-      addToast('Failed to deactivate product', 'error');
+    } catch {
+      addToast('Failed to delete product', 'error');
     }
   };
 
   const resetForm = () => {
     setFormData({
-      name: '',
-      description: '',
-      price: '',
-      stockQuantity: '',
-      category: '',
-      imageUrl: '',
+      name: '', description: '', price: '',
+      stockQuantity: '', category: '', imageUrl: '',
     });
-    setEditingProduct(null);
-    setShowForm(false);
   };
-
-  if (loading) return <LoadingSpinner message="Loading products..." />;
 
   return (
     <div style={styles.container}>
       <div style={styles.header}>
         <h1 style={styles.pageTitle}>Admin Panel</h1>
         <button
-          onClick={() => setShowForm(!showForm)}
-          style={styles.newBtn}
+          onClick={() => { setShowForm(true); setEditingProduct(null); resetForm(); }}
+          style={styles.addBtn}
         >
-          {showForm ? 'Cancel' : '+ New Product'}
+          + Add Product
         </button>
       </div>
 
-      {/* Product Form */}
+      {/* Product Form Modal */}
       {showForm && (
-        <div style={styles.formCard}>
-          <h2 style={styles.formTitle}>
-            {editingProduct ? 'Edit Product' : 'New Product'}
-          </h2>
-          <form onSubmit={handleSubmit}>
-            <div style={styles.formGrid}>
+        <div style={styles.overlay}>
+          <div style={styles.modal}>
+            <h2 style={styles.modalTitle}>
+              {editingProduct ? 'Edit Product' : 'Add New Product'}
+            </h2>
+
+            <form onSubmit={handleSubmit}>
               {[
-                { label: 'Product Name', key: 'name', type: 'text', required: true },
-                { label: 'Category', key: 'category', type: 'text', required: true },
-                { label: 'Price ($)', key: 'price', type: 'number', required: true },
-                { label: 'Stock Quantity', key: 'stockQuantity', type: 'number', required: true },
-                { label: 'Image URL', key: 'imageUrl', type: 'text', required: false },
+                { label: 'Product Name', key: 'name', type: 'text' },
+                { label: 'Category', key: 'category', type: 'text' },
+                { label: 'Price ($)', key: 'price', type: 'number' },
+                { label: 'Stock Quantity', key: 'stockQuantity', type: 'number' },
+                { label: 'Image URL (optional)', key: 'imageUrl', type: 'text' },
               ].map(field => (
                 <div key={field.key} style={styles.formGroup}>
                   <label style={styles.label}>{field.label}</label>
@@ -155,97 +136,98 @@ const AdminPage = () => {
                       [field.key]: e.target.value,
                     })}
                     style={styles.input}
-                    required={field.required}
-                    step={field.type === 'number' ? '0.01' : undefined}
+                    required={field.key !== 'imageUrl'}
+                    step={field.key === 'price' ? '0.01' : '1'}
+                    min={field.type === 'number' ? '0' : undefined}
                   />
                 </div>
               ))}
-            </div>
 
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Description</label>
-              <textarea
-                value={formData.description}
-                onChange={(e) => setFormData({
-                  ...formData,
-                  description: e.target.value,
-                })}
-                style={styles.textarea}
-                rows={3}
-              />
-            </div>
+              <div style={styles.formGroup}>
+                <label style={styles.label}>Description</label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    description: e.target.value,
+                  })}
+                  style={{ ...styles.input, height: '80px', resize: 'vertical' }}
+                />
+              </div>
 
-            <div style={styles.formActions}>
-              <button
-                type="submit"
-                style={submitting ? styles.submitBtnDisabled : styles.submitBtn}
-                disabled={submitting}
-              >
-                {submitting ? 'Saving...' :
-                 editingProduct ? 'Update Product' : 'Create Product'}
-              </button>
-              <button
-                type="button"
-                onClick={resetForm}
-                style={styles.cancelBtn}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
+              <div style={styles.modalActions}>
+                <button type="submit" style={styles.saveBtn}>
+                  {editingProduct ? 'Update Product' : 'Create Product'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowForm(false); setEditingProduct(null); }}
+                  style={styles.cancelBtn}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
       {/* Products Table */}
-      <div style={styles.tableCard}>
-        <table style={styles.table}>
-          <thead>
-            <tr style={styles.tableHead}>
-              <th style={styles.th}>ID</th>
-              <th style={styles.th}>Name</th>
-              <th style={styles.th}>Category</th>
-              <th style={styles.th}>Price</th>
-              <th style={styles.th}>Stock</th>
-              <th style={styles.th}>Status</th>
-              <th style={styles.th}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map(product => (
-              <tr key={product.id} style={styles.tableRow}>
-                <td style={styles.td}>#{product.id}</td>
-                <td style={styles.td}>{product.name}</td>
-                <td style={styles.td}>{product.category}</td>
-                <td style={styles.td}>
-                  ${parseFloat(product.price).toFixed(2)}
-                </td>
-                <td style={styles.td}>{product.stockQuantity}</td>
-                <td style={styles.td}>
-                  <span style={{
-                    ...styles.statusBadge,
-                    backgroundColor: product.active ? '#dcfce7' : '#fee2e2',
-                    color: product.active ? '#166534' : '#991b1b',
-                  }}>
-                    {product.active ? 'Active' : 'Inactive'}
-                  </span>
-                </td>
-                <td style={styles.td}>
-                  <div style={styles.actions}>
-                    <button
-                      onClick={() => handleEdit(product)}
-                      style={styles.editBtn}
-                    >Edit</button>
-                    <button
-                      onClick={() => handleDelete(product.id)}
-                      style={styles.deleteBtn}
-                    >Deactivate</button>
-                  </div>
-                </td>
+      {loading ? (
+        <p>Loading products...</p>
+      ) : (
+        <div style={styles.tableWrapper}>
+          <table style={styles.table}>
+            <thead>
+              <tr style={styles.tableHeader}>
+                <th style={styles.th}>ID</th>
+                <th style={styles.th}>Name</th>
+                <th style={styles.th}>Category</th>
+                <th style={styles.th}>Price</th>
+                <th style={styles.th}>Stock</th>
+                <th style={styles.th}>Status</th>
+                <th style={styles.th}>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {products.map(product => (
+                <tr key={product.id} style={styles.tr}>
+                  <td style={styles.td}>#{product.id}</td>
+                  <td style={styles.td}>{product.name}</td>
+                  <td style={styles.td}>{product.category}</td>
+                  <td style={styles.td}>${parseFloat(product.price).toFixed(2)}</td>
+                  <td style={styles.td}>{product.stockQuantity}</td>
+                  <td style={styles.td}>
+                    <span style={{
+                      ...styles.statusBadge,
+                      backgroundColor: product.active ? '#dcfce7' : '#fee2e2',
+                      color: product.active ? '#16a34a' : '#dc2626',
+                    }}>
+                      {product.active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  <td style={styles.td}>
+                    <div style={styles.actions}>
+                      <button
+                        onClick={() => handleEdit(product)}
+                        style={styles.editBtn}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(product.id)}
+                        style={styles.deleteBtn}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };
@@ -268,38 +250,41 @@ const styles = {
     color: '#1a1a2e',
     margin: 0,
   },
-  newBtn: {
-    padding: '12px 24px',
+  addBtn: {
     backgroundColor: '#4f46e5',
     color: 'white',
     border: 'none',
+    padding: '12px 24px',
     borderRadius: '8px',
     fontSize: '15px',
     fontWeight: '600',
     cursor: 'pointer',
   },
-  formCard: {
+  overlay: {
+    position: 'fixed',
+    top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    zIndex: 500,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modal: {
     backgroundColor: 'white',
     borderRadius: '12px',
     padding: '32px',
-    boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
-    marginBottom: '32px',
+    width: '100%',
+    maxWidth: '520px',
+    maxHeight: '90vh',
+    overflowY: 'auto',
   },
-  formTitle: {
-    fontSize: '20px',
+  modalTitle: {
+    fontSize: '22px',
     fontWeight: '700',
     color: '#1a1a2e',
-    marginBottom: '24px',
+    margin: '0 0 24px 0',
   },
-  formGrid: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '20px',
-    marginBottom: '20px',
-  },
-  formGroup: {
-    marginBottom: '4px',
-  },
+  formGroup: { marginBottom: '16px' },
   label: {
     display: 'block',
     fontSize: '13px',
@@ -309,31 +294,21 @@ const styles = {
   },
   input: {
     width: '100%',
-    padding: '10px 14px',
+    padding: '10px 12px',
     border: '2px solid #e0e0e0',
     borderRadius: '8px',
     fontSize: '15px',
     outline: 'none',
     boxSizing: 'border-box',
   },
-  textarea: {
-    width: '100%',
-    padding: '10px 14px',
-    border: '2px solid #e0e0e0',
-    borderRadius: '8px',
-    fontSize: '15px',
-    outline: 'none',
-    boxSizing: 'border-box',
-    resize: 'vertical',
-    fontFamily: 'inherit',
-  },
-  formActions: {
+  modalActions: {
     display: 'flex',
     gap: '12px',
     marginTop: '24px',
   },
-  submitBtn: {
-    padding: '12px 32px',
+  saveBtn: {
+    flex: 1,
+    padding: '12px',
     backgroundColor: '#4f46e5',
     color: 'white',
     border: 'none',
@@ -342,27 +317,17 @@ const styles = {
     fontWeight: '600',
     cursor: 'pointer',
   },
-  submitBtnDisabled: {
-    padding: '12px 32px',
-    backgroundColor: '#a5a3f0',
-    color: 'white',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '15px',
-    fontWeight: '600',
-    cursor: 'not-allowed',
-  },
   cancelBtn: {
-    padding: '12px 32px',
+    flex: 1,
+    padding: '12px',
     backgroundColor: 'white',
     color: '#666',
     border: '2px solid #e0e0e0',
     borderRadius: '8px',
     fontSize: '15px',
-    fontWeight: '600',
     cursor: 'pointer',
   },
-  tableCard: {
+  tableWrapper: {
     backgroundColor: 'white',
     borderRadius: '12px',
     boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
@@ -372,29 +337,29 @@ const styles = {
     width: '100%',
     borderCollapse: 'collapse',
   },
-  tableHead: {
+  tableHeader: {
     backgroundColor: '#f9fafb',
   },
   th: {
-    padding: '14px 20px',
+    padding: '14px 16px',
     textAlign: 'left',
     fontSize: '12px',
     fontWeight: '700',
-    color: '#6b7280',
+    color: '#666',
     textTransform: 'uppercase',
     letterSpacing: '0.5px',
-    borderBottom: '1px solid #e5e7eb',
+    borderBottom: '2px solid #e5e7eb',
   },
-  tableRow: {
+  tr: {
     borderBottom: '1px solid #f3f4f6',
   },
   td: {
-    padding: '16px 20px',
+    padding: '14px 16px',
     fontSize: '14px',
-    color: '#374151',
+    color: '#333',
   },
   statusBadge: {
-    padding: '4px 10px',
+    padding: '3px 10px',
     borderRadius: '20px',
     fontSize: '12px',
     fontWeight: '600',
@@ -416,7 +381,7 @@ const styles = {
   deleteBtn: {
     padding: '6px 14px',
     backgroundColor: '#fee2e2',
-    color: '#991b1b',
+    color: '#dc2626',
     border: 'none',
     borderRadius: '6px',
     cursor: 'pointer',
