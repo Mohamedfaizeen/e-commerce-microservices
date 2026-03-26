@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://order-db:5432/order_db
+
+services:
+  product-service:
+    url: http://product-service:8083

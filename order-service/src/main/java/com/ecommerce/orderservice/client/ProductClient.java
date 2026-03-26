@@ -2,6 +2,7 @@ package com.ecommerce.orderservice.client;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
@@ -18,14 +19,14 @@ public class ProductClient {
 
     // Direct URL to product service
     // In Week 2 we will move this to application.yml
-    private static final String PRODUCT_SERVICE_URL =
-            "http://localhost:8083/api/products";
+    @Value("${services.product-service.url:http://localhost:8083}/api/products")
+private String productServiceUrl;
 
     public ProductInfo getProductById(Long productId) {
         try {
             // Call Product Service REST API
             Map response = restTemplate.getForObject(
-                    PRODUCT_SERVICE_URL + "/" + productId,
+                    productServiceUrl + "/" + productId,
                     Map.class
             );
 

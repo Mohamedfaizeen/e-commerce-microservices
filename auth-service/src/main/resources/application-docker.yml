@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://auth-db:5432/auth_db
+
+  data:
+    redis:
+      host: redis
+      port: 6379
+      client-type: jedis

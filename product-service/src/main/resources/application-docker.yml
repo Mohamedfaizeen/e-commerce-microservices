@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://product-db:5432/product_db
+
+  data:
+    redis:
+      host: redis
+      port: 6379
+      client-type: jedis
