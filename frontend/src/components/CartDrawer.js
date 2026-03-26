@@ -3,11 +3,13 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import axiosInstance from '../api/axios';
+import { useToast } from './Toast;';
 
 const CartDrawer = ({ isOpen, onClose }) => {
   const { cartItems, removeFromCart, updateQuantity, clearCart, cartTotal } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [placing, setPlacing] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -34,17 +36,14 @@ const CartDrawer = ({ isOpen, onClose }) => {
       await axiosInstance.post('/api/orders', orderPayload);
 
       clearCart();
-      setMessage('Order placed successfully!');
-
+      addToast('Order placed successfully! Redirecting...', 'success');
       setTimeout(() => {
         onClose();
         navigate('/orders');
       }, 1500);
 
     } catch (error) {
-      setMessage(
-        error.response?.data?.error || 'Failed to place order. Please try again.'
-      );
+      addToast(error.response?.data?.error || 'Failed to place order', 'error');
     }
 
     setPlacing(false);

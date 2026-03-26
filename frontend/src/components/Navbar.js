@@ -29,6 +29,7 @@ const Navbar = () => {
                 <Link to="/orders" style={styles.link}>My Orders</Link>
                 <Link to="/profile" style={styles.link}>Profile</Link>
                 {isAdmin() && <span style={styles.adminBadge}>ADMIN</span>}
+                <Link to="/admin" style={styles.link}>Admin Panel</Link>
                 <span style={styles.userEmail}>Hi, {user.firstName}</span>
               </>
             ) : (
