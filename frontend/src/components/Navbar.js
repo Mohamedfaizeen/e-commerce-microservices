@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import CartDrawer from './CartDrawer';
 
 const Navbar = () => {
   const { user, logout, isAdmin } = useAuth();
+  const { cartCount } = useCart();
   const navigate = useNavigate();
+  const [cartOpen, setCartOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -12,38 +16,50 @@ const Navbar = () => {
   };
 
   return (
-    <nav style={styles.nav}>
-      <div style={styles.container}>
-        <Link to="/" style={styles.brand}>
-          🛒 ShopMicro
-        </Link>
+    <>
+      <nav style={styles.nav}>
+        <div style={styles.container}>
+          <Link to="/" style={styles.brand}>🛒 ShopMicro</Link>
 
-        <div style={styles.links}>
-          <Link to="/products" style={styles.link}>Products</Link>
+          <div style={styles.links}>
+            <Link to="/products" style={styles.link}>Products</Link>
 
-          {user ? (
-            <>
-              <Link to="/orders" style={styles.link}>My Orders</Link>
-              <Link to="/profile" style={styles.link}>Profile</Link>
-              {isAdmin() && (
-                <span style={styles.adminBadge}>ADMIN</span>
+            {user ? (
+              <>
+                <Link to="/orders" style={styles.link}>My Orders</Link>
+                <Link to="/profile" style={styles.link}>Profile</Link>
+                {isAdmin() && <span style={styles.adminBadge}>ADMIN</span>}
+                <span style={styles.userEmail}>Hi, {user.firstName}</span>
+              </>
+            ) : (
+              <>
+                <Link to="/login" style={styles.link}>Login</Link>
+                <Link to="/register" style={styles.registerBtn}>Register</Link>
+              </>
+            )}
+
+            {/* Cart button — always visible */}
+            <button
+              onClick={() => setCartOpen(true)}
+              style={styles.cartBtn}
+            >
+              🛒 {cartCount > 0 && (
+                <span style={styles.cartBadge}>{cartCount}</span>
               )}
-              <span style={styles.userEmail}>{user.firstName}</span>
+            </button>
+
+            {user && (
               <button onClick={handleLogout} style={styles.logoutBtn}>
                 Logout
               </button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" style={styles.link}>Login</Link>
-              <Link to="/register" style={styles.registerBtn}>
-                Register
-              </Link>
-            </>
-          )}
+            )}
+          </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+
+      {/* Cart Drawer slides in from right */}
+      <CartDrawer isOpen={cartOpen} onClose={() => setCartOpen(false)} />
+    </>
   );
 };
 
@@ -52,6 +68,9 @@ const styles = {
     backgroundColor: '#1a1a2e',
     padding: '0 24px',
     boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
+    position: 'sticky',
+    top: 0,
+    zIndex: 100,
   },
   container: {
     maxWidth: '1200px',
@@ -70,7 +89,7 @@ const styles = {
   links: {
     display: 'flex',
     alignItems: 'center',
-    gap: '24px',
+    gap: '20px',
   },
   link: {
     color: '#ccc',
@@ -105,6 +124,31 @@ const styles = {
     color: 'white',
     padding: '2px 8px',
     borderRadius: '4px',
+    fontSize: '11px',
+    fontWeight: '700',
+  },
+  cartBtn: {
+    backgroundColor: 'transparent',
+    border: '1px solid #555',
+    color: 'white',
+    padding: '6px 14px',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    fontSize: '16px',
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+  },
+  cartBadge: {
+    backgroundColor: '#4f46e5',
+    color: 'white',
+    borderRadius: '50%',
+    width: '20px',
+    height: '20px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     fontSize: '11px',
     fontWeight: '700',
   },
